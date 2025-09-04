@@ -1,0 +1,18 @@
+# Node
+node_modules/
+.next/
+
+# Supabase
+.supabase/
+
+# .NET
+bin/
+obj/
+
+# vvvv
+vvvv/containers/
+
+# Others
+.env
+.DS_Store
+*.log

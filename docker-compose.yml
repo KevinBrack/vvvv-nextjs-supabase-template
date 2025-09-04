@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  # The Next.js application serving as the UI and webhook client.
+  nextjs-app:
+    build:
+      context: ./nextjs-app
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./nextjs-app:/app
+    environment:
+      - SUPABASE_URL=http://supabase-db:5432
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+    depends_on:
+      - supabase-db
+      - dotnet-api
+    networks:
+      - my-network
+
+  # Your .NET 8 application that exports the Roslyn nodes from VVVV.
+  # This acts as the backend service that your Next.js app will call.
+  dotnet-api:
+    build:
+      context: ./dotnet-api
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080" # Or whatever port your .NET app is configured to use.
+    volumes:
+      - ./dotnet-api:/app
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__Default=Host=supabase-db;Port=5432;Database=vector_db;Username=postgres;Password=${DB_PASSWORD}
+    depends_on:
+      - supabase-db
+    networks:
+      - my-network
+
+  # The Supabase/PostgreSQL database with pg-vector.
+  # Using an official Docker image makes this a breeze.
+  supabase-db:
+    image: postgres:15-alpine
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_DB=vector_db
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - my-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  my-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
